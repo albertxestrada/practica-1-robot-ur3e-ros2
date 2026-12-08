@@ -4,22 +4,25 @@ Arranca el nodo ``usb_cam`` (publica ``/usb_cam/image_raw`` y
 ``/usb_cam/camera_info``) y, opcionalmente, el visor que muestra las imágenes.
 
 Uso:
-    ros2 launch publicador_camara.launch.py
-    ros2 launch publicador_camara.launch.py video_device:=/dev/video2
-    ros2 launch publicador_camara.launch.py mostrar_visor:=false
+    ros2 launch practica2_vision publicador_camara.launch.py
+    ros2 launch practica2_vision publicador_camara.launch.py video_device:=/dev/video2
+    ros2 launch practica2_vision publicador_camara.launch.py mostrar_visor:=false
 """
 
 from pathlib import Path
 
+from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess
+from launch.actions import DeclareLaunchArgument
 from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
-DIRECTORIO_PRACTICA: Path = Path(__file__).resolve().parent
-RUTA_PARAMETROS_CAMARA: Path = DIRECTORIO_PRACTICA / "config" / "usb_cam_params.yaml"
-RUTA_VISOR: Path = DIRECTORIO_PRACTICA / "visor_imagenes.py"
+NOMBRE_PAQUETE: str = "practica2_vision"
+# setup.py copia config/*.yaml a share/<paquete>/config al hacer colcon build.
+RUTA_PARAMETROS_CAMARA: Path = (
+    Path(get_package_share_directory(NOMBRE_PAQUETE)) / "config" / "usb_cam_params.yaml"
+)
 
 # Mismo nombre que la clave raíz del YAML, para que se apliquen los parámetros.
 NOMBRE_NODO_CAMARA: str = "usb_cam"
@@ -58,14 +61,14 @@ def generate_launch_description() -> LaunchDescription:
         ],
     )
 
-    # El visor es un script suelto (no hay entry point de paquete todavía),
-    # así que se lanza como proceso de Python.
-    proceso_visor = ExecuteProcess(
-        cmd=["python3", str(RUTA_VISOR), "--ros-args", "-p", f"topic_imagen:={TOPIC_IMAGEN}"],
+    nodo_visor = Node(
+        package=NOMBRE_PAQUETE,
+        executable="visor_imagenes",
         output="screen",
+        parameters=[{"topic_imagen": TOPIC_IMAGEN}],
         condition=IfCondition(LaunchConfiguration("mostrar_visor")),
     )
 
     return LaunchDescription(
-        [argumento_dispositivo, argumento_visor, nodo_camara, proceso_visor]
+        [argumento_dispositivo, argumento_visor, nodo_camara, nodo_visor]
     )

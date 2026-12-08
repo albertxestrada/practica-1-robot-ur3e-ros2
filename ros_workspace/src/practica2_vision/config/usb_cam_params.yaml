@@ -14,5 +14,6 @@ usb_cam:
     image_height: 480
     # Nombre con el que camera_calibration guardará/buscará la calibración.
     camera_name: "camara_practica_2"
-    # Vacío hasta tener la calibración (punto 3 de la práctica).
-    camera_info_url: ""
+    # Calibración generada en el punto 3. Si aún no existe, usb_cam solo avisa
+    # y publica camera_info vacío. Debe coincidir con camera_name de arriba.
+    camera_info_url: "package://practica2_vision/config/calibracion.yaml"
