@@ -1,0 +1,26 @@
+image_width: 1920
+image_height: 1080
+camera_name: camara_practica_2
+camera_matrix:
+  rows: 3
+  cols: 3
+  data: [1378.71085,    0.     ,  938.14396,
+            0.     , 1377.68096,  530.25185,
+            0.     ,    0.     ,    1.     ]
+distortion_model: plumb_bob
+distortion_coefficients:
+  rows: 1
+  cols: 5
+  data: [0.101133, -0.148922, 0.000757, -0.002164, 0.000000]
+rectification_matrix:
+  rows: 3
+  cols: 3
+  data: [1., 0., 0.,
+         0., 1., 0.,
+         0., 0., 1.]
+projection_matrix:
+  rows: 3
+  cols: 4
+  data: [1397.54626,    0.     ,  932.45332,    0.     ,
+            0.     , 1402.41394,  530.4385 ,    0.     ,
+            0.     ,    0.     ,    1.     ,    0.     ]
