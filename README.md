@@ -215,20 +215,20 @@ El estado de cada una está en [ESTADO_PROYECTO.md](ESTADO_PROYECTO.md).
 ## Estructura
 
 ```
-ros_workspace/src/
-├── practica2_vision/                  Paquete propio de la práctica
-│   ├── practica2_vision/
-│   │   ├── captura_imagenes.py        Captura de 10 imágenes (tarea 2)
-│   │   └── corrector_imagen.py        Corrección de distorsión (tarea 4)
-│   ├── config/
-│   │   └── calibracion_ejemplo.yaml   Valores inventados, solo para pruebas
-│   ├── package.xml
-│   └── setup.py
-└── pruebas/pruebas/Practica_2/
-    ├── publicador_camara.launch.py    Arranca usb_cam y el visor (tarea 1)
-    ├── config/usb_cam_params.yaml     Parámetros de la cámara (640x480)
-    ├── visor_imagenes.py              Muestra las imágenes recibidas
-    └── WebcamBridge.py                Alternativa de desarrollo con cámara por red
+ros_workspace/src/practica2_vision/      Paquete propio de la práctica
+├── practica2_vision/
+│   ├── captura_imagenes.py        Captura de 10 imágenes (tarea 2)
+│   ├── corrector_imagen.py        Corrección de distorsión (tarea 4)
+│   ├── visor_imagenes.py          Muestra las imágenes recibidas
+│   └── WebcamBridge.py            Alternativa de desarrollo con cámara por red
+├── launch/
+│   ├── publicador_camara.launch.py    Arranca usb_cam y el visor (tarea 1)
+│   └── calibracion_camara.launch.py   Arranca el calibrador (tarea 3)
+├── config/
+│   ├── usb_cam_params.yaml        Parámetros de la cámara (640x480)
+│   └── calibracion_ejemplo.yaml   Valores inventados, solo para pruebas
+├── package.xml
+└── setup.py
 ```
 
 La calibración real se guardará en `practica2_vision/config/calibracion.yaml`.
@@ -264,10 +264,16 @@ Las terminales que abren ventanas deben ejecutarse en el escritorio del contened
 ### Terminal 1: publicador (tarea 1)
 
 ```bash
-ros2 launch ~/ros_workspace/src/pruebas/pruebas/Practica_2/publicador_camara.launch.py
+ros2 launch practica2_vision publicador_camara.launch.py
 ```
 
-Para usar otro dispositivo se añade `video_device:=/dev/video2`.
+Para usar otro dispositivo se añade `video_device:=/dev/video2`, y para no abrir el visor, `mostrar_visor:=false`.
+
+Como alternativa de desarrollo sin `usb_cam`, `WebcamBridge.py` publica en el mismo topic el vídeo de una cámara por red. Hay que escribir antes en el archivo la dirección de esa cámara:
+
+```bash
+python3 ~/ros_workspace/src/practica2_vision/practica2_vision/WebcamBridge.py
+```
 
 ### Terminal 2: captura (tarea 2)
 
@@ -286,10 +292,10 @@ sudo apt update && sudo apt install ros-jazzy-camera-calibration
 ```
 
 ```bash
-ros2 run camera_calibration cameracalibrator --size 8x6 --square 0.025 --no-service-check --ros-args -r image:=/usb_cam/image_raw
+ros2 launch practica2_vision calibracion_camara.launch.py tablero:=8x6 cuadro:=0.025
 ```
 
-`--size` son las esquinas interiores del tablero y `--square` el lado de cada cuadro en metros; ajustar al tablero usado. El resultado se copia a `ros_workspace/src/practica2_vision/config/calibracion.yaml` y se vuelve a compilar.
+`tablero` son las esquinas interiores del tablero y `cuadro` el lado de cada cuadro en metros; ajustar al tablero usado. Con `WebcamBridge.py`, o si el calibrador se queda esperando el servicio `set_camera_info`, añadir `sin_servicio:=true`. El resultado se copia a `ros_workspace/src/practica2_vision/config/calibracion.yaml` y se vuelve a compilar.
 
 ### Terminal 4: corrección (tarea 4)
 
