@@ -87,9 +87,9 @@ Las instrucciones de ejecución y comprobación están en [README.md](README.md)
 
 | Requisito | Responsable | Implementado | Probado con imágenes sintéticas | Probado con cámara real |
 |---|---|---|---|---|
-| 1. Publicador de imágenes con `usb_cam` | Juan Camilo | Sí, fuera del paquete | No aplica | Pendiente |
+| 1. Publicador de imágenes con `usb_cam` | Juan Camilo | Sí | No aplica | Pendiente |
 | 2. Captura de 10 imágenes distintas | Alberto | Sí | Sí | Sí |
-| 3. Calibración con `camera_calibration` | Juan Camilo | Pendiente | No aplica | Pendiente |
+| 3. Calibración con `camera_calibration` | Juan Camilo | Launch listo, falta `calibracion.yaml` | No aplica | Pendiente |
 | 4. Aplicación de la calibración con `cv_bridge` y OpenCV | Alberto | Sí | Sí, con calibración inventada | Pendiente |
 | Calidad de código | Ambos | Parcial | | |
 
@@ -101,12 +101,15 @@ Prueba en el contenedor con `image_tools cam2image` a 640x480 (8 de diciembre):
 - La captura guardó 10 de 10 imágenes con el umbral por defecto.
 - El corrector publicó la imagen corregida a unos 30 Hz.
 - Sin archivo de calibración, el corrector indica la ruta que falta.
+- Con los cambios posteriores, el paquete compila y los dos launch cargan sus argumentos. El publicador no se puede ejecutar sin una cámara en el equipo.
 
 ## Componentes
 
 | Archivo | Función | Topics |
 |---|---|---|
 | `publicador_camara.launch.py` | Arranca `usb_cam` y el visor | Publica `/usb_cam/image_raw` |
+| `calibracion_camara.launch.py` | Arranca `cameracalibrator` | Lee `/usb_cam/image_raw` |
+| `visor_imagenes.py` | Muestra las imágenes | Lee `/usb_cam/image_raw` |
 | `captura_imagenes.py` | Guarda 10 imágenes distintas | Lee `/usb_cam/image_raw` |
 | `corrector_imagen.py` | Corrige la distorsión | Lee `/usb_cam/image_raw`, publica `/practica2/imagen_corregida` |
 
@@ -119,11 +122,10 @@ Prueba en el contenedor con `image_tools cam2image` a 640x480 (8 de diciembre):
 
 ## Pendiente antes de la entrega
 
-- [ ] Mover el launch, sus parámetros y el visor a `practica2_vision` y actualizar el README.
 - [ ] Confirmar que `usb_cam` funciona con la cámara real.
 - [ ] Calibrar la cámara y añadir `config/calibracion.yaml`.
-- [ ] Verificar el comando de calibración descrito en el README.
+- [ ] Verificar el launch de calibración con la cámara.
 - [ ] Probar la corrección con la cámara y la calibración reales.
-- [ ] Retirar de `pruebas/pruebas/Practica_2` el enunciado y las copias de ejemplo.
+- [ ] Retirar la carpeta `pruebas/pruebas/Practica_2` (enunciado, ejemplo copiado y visor duplicado).
 - [ ] Completar la calidad de código del puente de cámara o dejarlo fuera de la entrega.
 
