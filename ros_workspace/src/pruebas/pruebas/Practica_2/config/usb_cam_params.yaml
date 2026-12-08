@@ -1,0 +1,18 @@
+# Parámetros del nodo "usb_cam" (paquete ros-jazzy-usb-cam).
+# La clave raíz debe coincidir con el nombre del nodo definido en el launch.
+usb_cam:
+  ros__parameters:
+    video_device: "/dev/video0"
+    framerate: 30.0
+    io_method: "mmap"
+    frame_id: "camara_optica"
+    # mjpeg2rgb: la cámara entrega MJPEG y el nodo lo descomprime a rgb8.
+    # Si la cámara no soporta MJPEG usar "yuyv2rgb".
+    pixel_format: "mjpeg2rgb"
+    av_device_format: "YUV422P"
+    image_width: 640
+    image_height: 480
+    # Nombre con el que camera_calibration guardará/buscará la calibración.
+    camera_name: "camara_practica_2"
+    # Vacío hasta tener la calibración (punto 3 de la práctica).
+    camera_info_url: ""
