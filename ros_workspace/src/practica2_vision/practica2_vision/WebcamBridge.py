@@ -9,7 +9,7 @@ class WebcamBridge(Node):
         super().__init__("usb_cam")
         self.pub = self.create_publisher(Image, "/usb_cam/image_raw", 10)
         self.bridge = CvBridge()
-        self.cap = cv2.VideoCapture("https://10.139.15.203:8080/video")
+        self.cap = cv2.VideoCapture("https://10.191.152.70:8080/video")
         self.create_timer(1 / 30, self.tick)
 
     def tick(self):
