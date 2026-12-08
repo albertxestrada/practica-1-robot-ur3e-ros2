@@ -185,9 +185,161 @@ Los CSV se sobrescriben en cada ejecución y se pierden si se elimina el contene
 |---|---|
 | Docker no está en ejecución | Abrir Docker Desktop y esperar a que esté listo |
 | `Package 'practica1_robot' not found` | Ejecutar `./lab.sh compilar` y abrir una terminal nueva |
-| `No hay suscriptor` al lanzar Joint | Arrancar antes `suscriptor_articulaciones` || No hay ningún contenedor en marcha | Ejecutar `./lab.sh iniciar` |
+| `No hay suscriptor` al lanzar Joint | Arrancar antes `suscriptor_articulaciones` |
+| No hay ningún contenedor en marcha | Ejecutar `./lab.sh iniciar` |
 | `lab.sh` no es ejecutable | Usar `bash lab.sh iniciar` |
 | Permisos al compilar en Linux | `chmod -R a+rwX ros_workspace` |
 | El contenedor se bloquea por memoria | `LAB_MEM=6g LAB_CPUS=2 ./lab.sh iniciar` |
 
 En los equipos del laboratorio (Linux con X11) se puede usar `./lab.sh iniciar --lab` o `--lab-gpu`.
+
+---
+
+# Práctica 2: Ingesta, calibración y procesamiento de imágenes con ROS 2
+
+**Equipo:** Alberto Estrada y Juan Camilo Bolaños
+
+El proyecto publica las imágenes de una cámara con `usb_cam`, captura 10 imágenes distintas, calibra la cámara con `camera_calibration` y aplica esa calibración con OpenCV. El robot UR3e no interviene.
+
+## Tareas
+
+| # | Tarea | Responsable |
+|---|---|---|
+| 1 | Publicar las imágenes de la cámara con `usb_cam` | Juan Camilo |
+| 2 | Suscriptor que captura y almacena 10 imágenes distintas | Alberto |
+| 3 | Calibrar la cámara con `camera_calibration` | Juan Camilo |
+| 4 | Aplicar la calibración con OpenCV, convirtiendo con `cv_bridge` | Alberto |
+
+El estado de cada una está en [ESTADO_PROYECTO.md](ESTADO_PROYECTO.md).
+
+## Estructura
+
+```
+ros_workspace/src/
+├── practica2_vision/                  Paquete propio de la práctica
+│   ├── practica2_vision/
+│   │   ├── captura_imagenes.py        Captura de 10 imágenes (tarea 2)
+│   │   └── corrector_imagen.py        Corrección de distorsión (tarea 4)
+│   ├── config/
+│   │   └── calibracion_ejemplo.yaml   Valores inventados, solo para pruebas
+│   ├── package.xml
+│   └── setup.py
+└── pruebas/pruebas/Practica_2/
+    ├── publicador_camara.launch.py    Arranca usb_cam y el visor (tarea 1)
+    ├── config/usb_cam_params.yaml     Parámetros de la cámara (640x480)
+    ├── visor_imagenes.py              Muestra las imágenes recibidas
+    └── WebcamBridge.py                Alternativa de desarrollo con cámara por red
+```
+
+La calibración real se guardará en `practica2_vision/config/calibracion.yaml`.
+
+## Cómo funciona
+
+```
+usb_cam ──/usb_cam/image_raw──► captura_imagenes.py ──► 10 archivos PNG
+usb_cam ──/usb_cam/image_raw──► corrector_imagen.py ──► /practica2/imagen_corregida y ventana
+```
+
+- **Captura:** cada imagen se convierte con `cv_bridge`, se pasa a gris y se compara con todas las ya guardadas. Se guarda si la diferencia media de píxeles supera 5 niveles (sobre 255). Al llegar a 10, el programa termina.
+- **Corrección:** se leen la matriz de la cámara y los coeficientes de distorsión del YAML y se aplica `cv2.undistort`. Las imágenes con una resolución distinta a la de la calibración se rechazan.
+
+## Preparación
+
+Seguir los requisitos de la Práctica 1. Después, desde la carpeta del proyecto:
+
+```bash
+./lab.sh iniciar
+```
+
+```bash
+./lab.sh compilar
+```
+
+La cámara USB (`/dev/video0`) solo es accesible desde un anfitrión Linux, con `./lab.sh iniciar --lab`. En macOS el contenedor no puede acceder a la cámara.
+
+Las terminales que abren ventanas deben ejecutarse en el escritorio del contenedor (en el entorno por defecto, `http://localhost:6081`).
+
+## Ejecución con cámara
+
+### Terminal 1: publicador (tarea 1)
+
+```bash
+ros2 launch ~/ros_workspace/src/pruebas/pruebas/Practica_2/publicador_camara.launch.py
+```
+
+Para usar otro dispositivo se añade `video_device:=/dev/video2`.
+
+### Terminal 2: captura (tarea 2)
+
+```bash
+ros2 run practica2_vision captura_imagenes
+```
+
+Hay que mover la escena para que las imágenes sean distintas. Se guardan en `ros_workspace/capturas_practica2/`.
+
+### Terminal 3: calibración (tarea 3)
+
+`camera_calibration` no viene instalado en el contenedor:
+
+```bash
+sudo apt update && sudo apt install ros-jazzy-camera-calibration
+```
+
+```bash
+ros2 run camera_calibration cameracalibrator --size 8x6 --square 0.025 --no-service-check --ros-args -r image:=/usb_cam/image_raw
+```
+
+`--size` son las esquinas interiores del tablero y `--square` el lado de cada cuadro en metros; ajustar al tablero usado. El resultado se copia a `ros_workspace/src/practica2_vision/config/calibracion.yaml` y se vuelve a compilar.
+
+### Terminal 4: corrección (tarea 4)
+
+```bash
+ros2 run practica2_vision corrector_imagen
+```
+
+Muestra la imagen original y la corregida. Se cierra con `q`.
+
+## Prueba sin cámara
+
+En una terminal, publicar imágenes sintéticas:
+
+```bash
+ros2 run image_tools cam2image --ros-args -p burger_mode:=true -p width:=640 -p height:=480 -r image:=/usb_cam/image_raw
+```
+
+En otra, capturar:
+
+```bash
+ros2 run practica2_vision captura_imagenes
+```
+
+Y corregir con la calibración de ejemplo:
+
+```bash
+ros2 run practica2_vision corrector_imagen --ros-args -p archivo_calibracion:=$HOME/ros_workspace/src/practica2_vision/config/calibracion_ejemplo.yaml
+```
+
+La imagen corregida aparece deformada porque los valores de ejemplo son inventados.
+
+## Comprobación de resultados
+
+```bash
+ls ~/ros_workspace/capturas_practica2/
+```
+
+Deben aparecer de `captura_01.png` a `captura_10.png`.
+
+```bash
+ros2 topic hz /practica2/imagen_corregida
+```
+
+Con el corrector en marcha debe mostrar una frecuencia de publicación.
+
+## Problemas frecuentes
+
+| Problema | Solución |
+|---|---|
+| La captura no llega a 10 | Mover la escena, o añadir `--ros-args -p umbral_diferencia:=1.0` |
+| `No existe el archivo de calibración` | Copiar `calibracion.yaml` a `config/` y ejecutar `./lab.sh compilar` |
+| Resolución distinta a la de la calibración | Calibrar con la misma resolución que publica la cámara |
+| No se abre ninguna ventana | Ejecutar desde el escritorio del contenedor, o añadir `-p mostrar_ventana:=false` |
