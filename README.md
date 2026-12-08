@@ -199,18 +199,29 @@ En los equipos del laboratorio (Linux con X11) se puede usar `./lab.sh iniciar -
 
 **Equipo:** Alberto Estrada y Juan Camilo Bolaños
 
-El proyecto publica las imágenes de una cámara con `usb_cam`, captura 10 imágenes distintas, calibra la cámara con `camera_calibration` y aplica esa calibración con OpenCV. El robot UR3e no interviene.
+El proyecto publica en ROS 2 las imágenes de una cámara, captura 10 imágenes distintas, calibra la cámara con `camera_calibration` y aplica esa calibración con OpenCV. El robot UR3e no interviene.
 
 ## Tareas
 
 | # | Tarea | Responsable |
 |---|---|---|
-| 1 | Publicar las imágenes de la cámara con `usb_cam` | Juan Camilo |
+| 1 | Publicar las imágenes de la cámara (`usb_cam`; ver la solución adoptada) | Juan Camilo |
 | 2 | Suscriptor que captura y almacena 10 imágenes distintas | Alberto |
 | 3 | Calibrar la cámara con `camera_calibration` | Juan Camilo |
 | 4 | Aplicar la calibración con OpenCV, convirtiendo con `cv_bridge` | Alberto |
 
 El estado de cada una está en [ESTADO_PROYECTO.md](ESTADO_PROYECTO.md).
+
+## Conexión de la cámara: solución adoptada
+
+El enunciado pide publicar las imágenes con `usb_cam`. Ese paquete necesita un dispositivo de vídeo de Linux (`/dev/video*`) y el equipo solo dispone de ordenadores con macOS y Windows:
+
+- En macOS, Docker Desktop no expone la cámara del ordenador al contenedor.
+- El servicio `desktop` del entorno, el único utilizable fuera de Linux, no tiene acceso a los dispositivos del ordenador anfitrión.
+
+La solución adoptada es `webcam_bridge.py`: un nodo propio que lee con OpenCV el vídeo de una cámara accesible por la red local, lo convierte con `cv_bridge` y lo publica como `sensor_msgs/Image` en `/usb_cam/image_raw`, el mismo topic que usa `usb_cam` en este proyecto. Así la captura, la calibración y la corrección funcionan sin cambios con cualquiera de las dos fuentes.
+
+**Alcance:** las pruebas con cámara real se hicieron con este puente, no con `usb_cam`. El launch y los parámetros de `usb_cam` se incluyen para equipos Linux con cámara USB, pero no se han probado con una cámara.
 
 ## Estructura
 
@@ -220,24 +231,31 @@ ros_workspace/src/practica2_vision/      Paquete propio de la práctica
 │   ├── captura_imagenes.py        Captura de 10 imágenes (tarea 2)
 │   ├── corrector_imagen.py        Corrección de distorsión (tarea 4)
 │   ├── visor_imagenes.py          Muestra las imágenes recibidas
-│   └── WebcamBridge.py            Alternativa de desarrollo con cámara por red
+│   └── webcam_bridge.py           Publicador desde cámara por red (usado en las pruebas)
 ├── launch/
 │   ├── publicador_camara.launch.py    Arranca usb_cam y el visor (tarea 1)
 │   └── calibracion_camara.launch.py   Arranca el calibrador (tarea 3)
 ├── config/
 │   ├── usb_cam_params.yaml        Parámetros de la cámara (640x480)
+│   ├── calibracion.yaml           Calibración de la cámara por red (1920x1080)
 │   └── calibracion_ejemplo.yaml   Valores inventados, solo para pruebas
 ├── package.xml
 └── setup.py
 ```
 
-La calibración real se guardará en `practica2_vision/config/calibracion.yaml`.
+## Calibración incluida
+
+`config/calibracion.yaml` se obtuvo a **1920x1080** con una cámara conectada por red mediante `webcam_bridge.py`. Por tanto:
+
+- Para reproducir el resultado hay que publicar las imágenes con `webcam_bridge.py` desde esa misma cámara.
+- Con `usb_cam` (640x480) u otra cámara hay que calibrar de nuevo (tarea 3), guardar el resultado en `config/calibracion.yaml` y compilar. El corrector rechaza las imágenes de otra resolución.
 
 ## Cómo funciona
 
 ```
-usb_cam ──/usb_cam/image_raw──► captura_imagenes.py ──► 10 archivos PNG
-usb_cam ──/usb_cam/image_raw──► corrector_imagen.py ──► /practica2/imagen_corregida y ventana
+cámara ──/usb_cam/image_raw──► captura_imagenes.py ──► 10 archivos PNG
+cámara ──/usb_cam/image_raw──► corrector_imagen.py ──► /practica2/imagen_corregida y ventana
+(cámara: webcam_bridge.py, o usb_cam en Linux)
 ```
 
 - **Captura:** cada imagen se convierte con `cv_bridge`, se pasa a gris y se compara con todas las ya guardadas. Se guarda si la diferencia media de píxeles supera 5 niveles (sobre 255). Al llegar a 10, el programa termina.
@@ -255,7 +273,7 @@ Seguir los requisitos de la Práctica 1. Después, desde la carpeta del proyecto
 ./lab.sh compilar
 ```
 
-La cámara USB (`/dev/video0`) solo es accesible desde un anfitrión Linux, con `./lab.sh iniciar --lab`. En macOS el contenedor no puede acceder a la cámara.
+Para el puente, la cámara y el ordenador deben estar en la misma red. La cámara USB con `usb_cam` requiere un anfitrión Linux y `./lab.sh iniciar --lab`.
 
 Las terminales que abren ventanas deben ejecutarse en el escritorio del contenedor (en el entorno por defecto, `http://localhost:6081`).
 
@@ -263,17 +281,25 @@ Las terminales que abren ventanas deben ejecutarse en el escritorio del contened
 
 ### Terminal 1: publicador (tarea 1)
 
+**Con cámara por red (solución usada).** Escribir la dirección del vídeo de la cámara en la constante `URL_CAMARA` de `webcam_bridge.py`, y ejecutar:
+
+```bash
+ros2 run practica2_vision webcam_bridge
+```
+
+Comprobar que llegan imágenes:
+
+```bash
+ros2 topic hz /usb_cam/image_raw
+```
+
+**Con cámara USB en Linux (`usb_cam`, sin probar con cámara):**
+
 ```bash
 ros2 launch practica2_vision publicador_camara.launch.py
 ```
 
-Para usar otro dispositivo se añade `video_device:=/dev/video2`, y para no abrir el visor, `mostrar_visor:=false`.
-
-Como alternativa de desarrollo sin `usb_cam`, `WebcamBridge.py` publica en el mismo topic el vídeo de una cámara por red. Hay que escribir antes en el archivo la dirección de esa cámara:
-
-```bash
-python3 ~/ros_workspace/src/practica2_vision/practica2_vision/WebcamBridge.py
-```
+Admite `video_device:=/dev/video2` y `mostrar_visor:=false`.
 
 ### Terminal 2: captura (tarea 2)
 
@@ -295,7 +321,7 @@ sudo apt update && sudo apt install ros-jazzy-camera-calibration
 ros2 launch practica2_vision calibracion_camara.launch.py tablero:=8x6 cuadro:=0.025
 ```
 
-`tablero` son las esquinas interiores del tablero y `cuadro` el lado de cada cuadro en metros; ajustar al tablero usado. Con `WebcamBridge.py`, o si el calibrador se queda esperando el servicio `set_camera_info`, añadir `sin_servicio:=true`. El resultado se copia a `ros_workspace/src/practica2_vision/config/calibracion.yaml` y se vuelve a compilar.
+`tablero` son las esquinas interiores del tablero y `cuadro` el lado de cada cuadro en metros; ajustar al tablero usado. Con `webcam_bridge.py`, o si el calibrador se queda esperando el servicio `set_camera_info`, añadir `sin_servicio:=true`. El resultado se copia a `ros_workspace/src/practica2_vision/config/calibracion.yaml` y se vuelve a compilar.
 
 ### Terminal 4: corrección (tarea 4)
 
@@ -303,7 +329,7 @@ ros2 launch practica2_vision calibracion_camara.launch.py tablero:=8x6 cuadro:=0
 ros2 run practica2_vision corrector_imagen
 ```
 
-Muestra la imagen original y la corregida. Se cierra con `q`.
+Muestra la imagen original y la corregida, usando `config/calibracion.yaml`. Se cierra con `q`. A 1920x1080 la ventana de comparación es muy ancha.
 
 ## Prueba sin cámara
 
@@ -327,6 +353,8 @@ ros2 run practica2_vision corrector_imagen --ros-args -p archivo_calibracion:=$H
 
 La imagen corregida aparece deformada porque los valores de ejemplo son inventados.
 
+Para probar sin cámara la calibración real, publicar las imágenes sintéticas con `-p width:=1920 -p height:=1080` y ejecutar `ros2 run practica2_vision corrector_imagen` sin parámetros.
+
 ## Comprobación de resultados
 
 ```bash
@@ -347,5 +375,6 @@ Con el corrector en marcha debe mostrar una frecuencia de publicación.
 |---|---|
 | La captura no llega a 10 | Mover la escena, o añadir `--ros-args -p umbral_diferencia:=1.0` |
 | `No existe el archivo de calibración` | Copiar `calibracion.yaml` a `config/` y ejecutar `./lab.sh compilar` |
-| Resolución distinta a la de la calibración | Calibrar con la misma resolución que publica la cámara |
+| `Imagen de 640x480, calibración de 1920x1080` | Calibrar la cámara que se está usando |
+| `usb_cam` no arranca por el formato | Cambiar `pixel_format` a `yuyv2rgb` en `usb_cam_params.yaml` y compilar |
 | No se abre ninguna ventana | Ejecutar desde el escritorio del contenedor, o añadir `-p mostrar_ventana:=false` |

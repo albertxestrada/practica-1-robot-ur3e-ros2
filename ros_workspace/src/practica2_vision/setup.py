@@ -31,6 +31,7 @@ setup(
             'visor_imagenes = practica2_vision.visor_imagenes:main',
             'captura_imagenes = practica2_vision.captura_imagenes:main',
             'corrector_imagen = practica2_vision.corrector_imagen:main',
+            'webcam_bridge = practica2_vision.webcam_bridge:main',
         ],
     },
 )

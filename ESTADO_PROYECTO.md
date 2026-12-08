@@ -87,11 +87,15 @@ Las instrucciones de ejecución y comprobación están en [README.md](README.md)
 
 | Requisito | Responsable | Implementado | Probado con imágenes sintéticas | Probado con cámara real |
 |---|---|---|---|---|
-| 1. Publicador de imágenes con `usb_cam` | Juan Camilo | Sí | No aplica | Pendiente |
-| 2. Captura de 10 imágenes distintas | Alberto | Sí | Sí | Sí |
-| 3. Calibración con `camera_calibration` | Juan Camilo | Launch listo, falta `calibracion.yaml` | No aplica | Pendiente |
-| 4. Aplicación de la calibración con `cv_bridge` y OpenCV | Alberto | Sí | Sí, con calibración inventada | Pendiente |
-| Calidad de código | Ambos | Parcial | | |
+| 1. Publicador de imágenes | Juan Camilo | Sí: puente por red; launch de `usb_cam` incluido | No aplica | Puente: sí. `usb_cam`: no |
+| 2. Captura de 10 imágenes distintas | Alberto | Sí | Sí | Sí, con el puente por red |
+| 3. Calibración con `camera_calibration` | Juan Camilo | Sí, 1920x1080 | No aplica | Sí, con el puente por red |
+| 4. Aplicación de la calibración con `cv_bridge` y OpenCV | Alberto | Sí | Sí | Sí, con el puente por red |
+| Calidad de código | Ambos | Sí | | |
+
+## Decisión sobre la cámara
+
+El equipo solo dispone de macOS y Windows, y `usb_cam` necesita un dispositivo de vídeo de Linux accesible desde el contenedor. Como alternativa se publica en `/usb_cam/image_raw` el vídeo de una cámara por red con `webcam_bridge.py`. Con ella se hicieron la captura, la calibración y la corrección. El enunciado pide `usb_cam`, por lo que el requisito 1 se cumple mediante esta alternativa y no con ese paquete. La justificación completa está en el README.
 
 ## Resultado de las pruebas
 
@@ -102,6 +106,8 @@ Prueba en el contenedor con `image_tools cam2image` a 640x480 (8 de diciembre):
 - El corrector publicó la imagen corregida a unos 30 Hz.
 - Sin archivo de calibración, el corrector indica la ruta que falta.
 - Con los cambios posteriores, el paquete compila y los dos launch cargan sus argumentos. El publicador no se puede ejecutar sin una cámara en el equipo.
+- Con `config/calibracion.yaml`, el corrector publica con imágenes de 1920x1080 y rechaza las de 640x480.
+- El equipo probó los programas con una cámara física conectada por red mediante `webcam_bridge.py`, no con `usb_cam`.
 
 ## Componentes
 
@@ -120,12 +126,11 @@ Prueba en el contenedor con `image_tools cam2image` a 640x480 (8 de diciembre):
 | Sin cámara en el contenedor en macOS | Docker Desktop no expone la cámara del equipo | Desarrollar con imágenes sintéticas y validar con cámara en otro equipo |
 | `camera_calibration` no disponible | No está en la imagen del contenedor | Instalarlo antes de calibrar |
 
-## Pendiente antes de la entrega
+## Consideraciones
 
-- [ ] Confirmar que `usb_cam` funciona con la cámara real.
-- [ ] Calibrar la cámara y añadir `config/calibracion.yaml`.
-- [ ] Verificar el launch de calibración con la cámara.
-- [ ] Probar la corrección con la cámara y la calibración reales.
-- [ ] Retirar la carpeta `pruebas/pruebas/Practica_2` (enunciado, ejemplo copiado y visor duplicado).
-- [ ] Completar la calidad de código del puente de cámara o dejarlo fuera de la entrega.
+- La calibración incluida se obtuvo con la cámara por red, a 1920x1080. No corresponde a una cámara de `usb_cam`, configurada a 640x480.
+- El launch de `usb_cam` no se ha probado con una cámara.
+- La calibración solo es válida para la cámara con la que se obtuvo.
+- `webcam_bridge.py` requiere escribir la dirección de la cámara en la constante `URL_CAMARA`.
+- Las pruebas con cámara real se hicieron con la versión anterior del puente. La versión actual se ha probado en el contenedor con un vídeo de prueba.
 
