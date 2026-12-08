@@ -69,3 +69,61 @@ La lógica de movimiento no cambia.
 | Filas sin aceleración | La pinza publica en `/joint_states` sin velocidades | El suscriptor descarta esos mensajes |
 | El suscriptor no arrancaba tras añadir el mensaje | Nombre de paquete incorrecto en el `import` y publicador sin crear | Corregidos el `import` y la creación del publicador |
 
+---
+
+# Estado del proyecto: Práctica 2, ingesta, calibración y procesamiento de imágenes
+
+**Fecha de entrega:** 15 de diciembre de 2026
+**Última actualización:** 8 de diciembre de 2026
+
+**Equipo:**
+
+- Alberto Estrada: captura de imágenes y aplicación de la calibración
+- Juan Camilo Bolaños: publicador de la cámara y calibración
+
+Las instrucciones de ejecución y comprobación están en [README.md](README.md).
+
+## Estado por requisito
+
+| Requisito | Responsable | Implementado | Probado con imágenes sintéticas | Probado con cámara real |
+|---|---|---|---|---|
+| 1. Publicador de imágenes con `usb_cam` | Juan Camilo | Sí, fuera del paquete | No aplica | Pendiente |
+| 2. Captura de 10 imágenes distintas | Alberto | Sí | Sí | Sí |
+| 3. Calibración con `camera_calibration` | Juan Camilo | Pendiente | No aplica | Pendiente |
+| 4. Aplicación de la calibración con `cv_bridge` y OpenCV | Alberto | Sí | Sí, con calibración inventada | Pendiente |
+| Calidad de código | Ambos | Parcial | | |
+
+## Resultado de las pruebas
+
+Prueba en el contenedor con `image_tools cam2image` a 640x480 (8 de diciembre):
+
+- `practica2_vision` compila.
+- La captura guardó 10 de 10 imágenes con el umbral por defecto.
+- El corrector publicó la imagen corregida a unos 30 Hz.
+- Sin archivo de calibración, el corrector indica la ruta que falta.
+
+## Componentes
+
+| Archivo | Función | Topics |
+|---|---|---|
+| `publicador_camara.launch.py` | Arranca `usb_cam` y el visor | Publica `/usb_cam/image_raw` |
+| `captura_imagenes.py` | Guarda 10 imágenes distintas | Lee `/usb_cam/image_raw` |
+| `corrector_imagen.py` | Corrige la distorsión | Lee `/usb_cam/image_raw`, publica `/practica2/imagen_corregida` |
+
+## Problemas encontrados y soluciones
+
+| Problema | Causa | Solución |
+|---|---|---|
+| Sin cámara en el contenedor en macOS | Docker Desktop no expone la cámara del equipo | Desarrollar con imágenes sintéticas y validar con cámara en otro equipo |
+| `camera_calibration` no disponible | No está en la imagen del contenedor | Instalarlo antes de calibrar |
+
+## Pendiente antes de la entrega
+
+- [ ] Mover el launch, sus parámetros y el visor a `practica2_vision` y actualizar el README.
+- [ ] Confirmar que `usb_cam` funciona con la cámara real.
+- [ ] Calibrar la cámara y añadir `config/calibracion.yaml`.
+- [ ] Verificar el comando de calibración descrito en el README.
+- [ ] Probar la corrección con la cámara y la calibración reales.
+- [ ] Retirar de `pruebas/pruebas/Practica_2` el enunciado y las copias de ejemplo.
+- [ ] Completar la calidad de código del puente de cámara o dejarlo fuera de la entrega.
+
