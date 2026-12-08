@@ -13,6 +13,7 @@ import cv2
 import numpy as np
 import rclpy
 from cv_bridge import CvBridge, CvBridgeError
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Image
@@ -121,12 +122,22 @@ class VentanaCamara:
         cv2.destroyWindow(NOMBRE_VENTANA)
 
 
+def _atender_callbacks(nodo: Node) -> None:
+    """Procesa los mensajes del nodo hasta que se cierre ROS 2."""
+    try:
+        rclpy.spin(nodo)
+    except ExternalShutdownException:
+        # Es la forma normal en que spin termina al cerrar el programa
+        pass
+
+
 def main() -> None:
     """Arranca el nodo en un hilo de fondo y la ventana en el hilo principal."""
     rclpy.init()
     visor = VisorImagenes()
     # La GUI de OpenCV debe ir en el hilo principal; el spin de ROS en otro.
-    hilo_ros = threading.Thread(target=rclpy.spin, args=(visor,), daemon=True)
+    hilo_ros = threading.Thread(
+        target=_atender_callbacks, args=(visor,), daemon=True)
     hilo_ros.start()
 
     ventana = VentanaCamara(visor)
@@ -136,8 +147,10 @@ def main() -> None:
         pass
     finally:
         ventana.cerrar()
-        visor.destroy_node()
+        # Primero se detiene ROS para que el hilo termine antes de destruir
         rclpy.try_shutdown()
+        hilo_ros.join()
+        visor.destroy_node()
 
 
 if __name__ == "__main__":
