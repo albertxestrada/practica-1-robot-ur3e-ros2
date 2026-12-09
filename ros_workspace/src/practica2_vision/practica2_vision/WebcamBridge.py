@@ -9,7 +9,11 @@ class WebcamBridge(Node):
         super().__init__("usb_cam")
         self.pub = self.create_publisher(Image, "/usb_cam/image_raw", 10)
         self.bridge = CvBridge()
-        self.cap = cv2.VideoCapture("https://10.191.152.70:8080/video")
+        # Cámara USB vía Windows: --ros-args -p url:=http://host.docker.internal:8090/video
+        self.declare_parameter("url", "https://192.168.1.132:8080/video")
+        url = self.get_parameter("url").value
+        self.get_logger().info(f"Leyendo cámara de {url}")
+        self.cap = cv2.VideoCapture(url)
         self.create_timer(1 / 30, self.tick)
 
     def tick(self):

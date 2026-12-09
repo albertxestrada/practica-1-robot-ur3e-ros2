@@ -1,17 +1,17 @@
-image_width: 1920
-image_height: 1080
-camera_name: camara_practica_2
+image_width: 640
+image_height: 480
+camera_name: narrow_stereo
 camera_matrix:
   rows: 3
   cols: 3
-  data: [1378.71085,    0.     ,  938.14396,
-            0.     , 1377.68096,  530.25185,
-            0.     ,    0.     ,    1.     ]
+  data: [962.75143,   0.     , 295.70362,
+           0.     , 975.21024, 271.57307,
+           0.     ,   0.     ,   1.     ]
 distortion_model: plumb_bob
 distortion_coefficients:
   rows: 1
   cols: 5
-  data: [0.101133, -0.148922, 0.000757, -0.002164, 0.000000]
+  data: [-0.373807, 0.200015, -0.020068, -0.000549, 0.000000]
 rectification_matrix:
   rows: 3
   cols: 3
@@ -21,6 +21,6 @@ rectification_matrix:
 projection_matrix:
   rows: 3
   cols: 4
-  data: [1397.54626,    0.     ,  932.45332,    0.     ,
-            0.     , 1402.41394,  530.4385 ,    0.     ,
-            0.     ,    0.     ,    1.     ,    0.     ]
+  data: [920.88513,   0.     , 292.89374,   0.     ,
+           0.     , 953.42224, 268.63793,   0.     ,
+           0.     ,   0.     ,   1.     ,   0.     ]
